@@ -19,6 +19,9 @@ static void CAN_QueueHandle(void) {
         CAN_DRIVES *can = can_drives[can_index];
 
         // 处理发送队列
+        if (!Circular_Queue_Get_Count(&can->tx_queue) || !HAL_CAN_GetTxMailboxesFreeLevel(can->hcan)) continue;
+        const uint32_t mask = __get_PRIMASK();
+        __disable_irq(); // SysTick can enqueue or overwrite the head while we consume it.
         CAN_Tx_Msg tx_msg;
         if (Circular_Queue_Peek(&can->tx_queue, (uint8_t*)&tx_msg)) {
             CAN_TxHeaderTypeDef tx_header;
@@ -34,6 +37,7 @@ static void CAN_QueueHandle(void) {
                 Circular_Queue_Discard(&can->tx_queue);
             }
         }
+        __set_PRIMASK(mask);
     }
 }
 

@@ -125,7 +125,6 @@ int main(void)
 
   CAN_Init(&user_can_1, &hcan1);
   CAN_Init(&user_can_2, &hcan2);
-  CAN_RegisterCallback(&user_can_2, user_can_2_callback);
 
   // 初始化蜂鸣器
   Buzzer_Init(&user_buzzer_1, &htim12, TIM_CHANNEL_1, 90000000);
@@ -140,7 +139,7 @@ int main(void)
   PID_Init(&RL_M3508_PID, 2.5f, 0.0f, 5.0f, 10000.0f, 0.0f);
 
   DJI_Motor_Old_Init(&FR_GM6020, &user_can_1, 3, GM6020_old, Rotor_angle_old, 43.0f , 0.0f, 320.0f, 10000.0f, 0);
-  DJI_Motor_Old_Init(&FL_GM6020, &user_can_1, 4, GM6020_old, Rotor_angle_old, 4.30f , 0.0f, 32.0f, 1000.0f, 0);
+  DJI_Motor_Old_Init(&FL_GM6020, &user_can_1, 4, GM6020_old, Rotor_angle_old, 43.0f , 0.0f, 320.0f, 10000.0f, 0);
   DJI_Motor_Old_Init(&RR_GM6020, &user_can_1, 2, GM6020_old, Rotor_angle_old, 43.0f , 0.0f, 320.0f, 10000.0f, 0);
   DJI_Motor_Old_Init(&RL_GM6020, &user_can_1, 1, GM6020_old, Rotor_angle_old, 43.0f , 0.0f, 320.0f, 10000.0f, 0);
 
@@ -169,7 +168,7 @@ int main(void)
    -1,-1,1,-1);
   SwerveChassis_Set_Power_Limit(&user_swerve_chassis, 60.0f);
 
-  // HWT906_Init(&user_gyroscope_1, &user_debug_uart);
+  Chassis_LinkInit();
 
   /* USER CODE END 2 */
 

@@ -2,6 +2,12 @@
 
 该项目为RoboMaster大赛，昆明理工大学昆蓬南冥战队的大疆A板的基础框架。
 
+## Navi 底盘
+
+上电先等待 500 ms。未接 H743 时使用云台的 0x200 遥控直连，直连不提供避障。运行中导航板掉线时先停机，遥控器四项回中后才可直连。接回 H743 后自动恢复导航。详见[状态、心跳与台架测试](../NaviBoard-H743/README.md#导航与遥控直连自动切换)。工程引用上一级的 [NaviCan.h](../NaviCan.h)。
+
+直连排查时先架空车轮，确认 `chassis_mode == CHASSIS_DIRECT`。NDJ6 拨轮上电先回中，无需切换开关。右摇杆横向动作时看 `chassis_remote.yaw`，拨轮动作时看 `chassis_remote.spin`。这两项是底盘收到的 0x200 前四字节解码结果。旋转目标看 `user_swerve_chassis.omega_target`，云台目标和输出看 `YAW_GM6020_LADRC.set` 与 `.out`。CAN1 的 0x209 反馈应让 `yaw_feedback_count` 持续递增，`yaw_feedback_ms` 记录最近一次反馈时刻。0x2FE 前两字节为 Yaw 电流指令。
+
 ## 硬件平台
 
 - **MCU**: STM32F427IIH6 (180MHz, Cortex-M4)

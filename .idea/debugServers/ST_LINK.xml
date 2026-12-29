@@ -4,7 +4,7 @@
       <debugger kind="GDB" isBundled="true" />
       <env />
     </debugger>
-    <gdbserver exe="C:\ST\STM32CubeCLT_1.17.0\STLink-gdb-server\bin\ST-LINK_gdbserver.exe" programmer="C:\ST\STM32CubeCLT_1.17.0\STM32CubeProgrammer\bin" />
+    <gdbserver exe="$PROJECT_DIR$/../../../../../../a___SOFTWARE/B/Cube/CLT/STM32CubeCLT_1.18.0/STLink-gdb-server/bin/ST-LINK_gdbserver.exe" programmer="C:\a___SOFTWARE\B\Cube\CLT\STM32CubeCLT_1.18.0\STM32CubeProgrammer\bin" />
     <st-link frequency="4000" />
     <device interface="SWD" />
     <connection extended-remote="false" port="61234" warmup-ms="500" />

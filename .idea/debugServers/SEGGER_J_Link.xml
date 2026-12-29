@@ -4,7 +4,7 @@
       <debugger kind="GDB" isBundled="true" />
       <env />
     </debugger>
-    <gdbserver exe="$PROJECT_DIR$/../../../../Program Files/SEGGER/JLink_V818/JLinkGDBServerCL.exe" />
+    <gdbserver exe="$PROJECT_DIR$/../../../../../aaaa___HARDWARE/SEGGER/JLink_V1016/JLinkGDBServerCL.exe" />
     <console port="2334" />
     <target device="STM32F427II" reset-before="false" frequency="6000" />
     <connection extended-remote="false" port="4444" warmup-ms="500" />

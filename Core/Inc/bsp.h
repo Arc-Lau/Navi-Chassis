@@ -35,38 +35,21 @@ extern LED_DRIVES user_green_led;
 #include "../../User_Drives/user_can.h"
 extern CAN_DRIVES user_can_1;
 extern CAN_DRIVES user_can_2;
-void user_can_2_callback(void * user_can);
-#define CAN_REMOTE_CONTROL_ID    0x200
-#define CAN_CHASSIS_MOTION_ID    0x201
-#define CAN_GYROSCOPE_ID         0x202
-#define CAN_CHASSIS_CONDITION_ID 0x203
-typedef struct {
-    int16_t ω_theta_chassis;  /* 底盘小陀螺转速 -660 ~ 660 无纲量 */
-    int16_t d_theta_turret;   /* 云台相对偏转角度 -32768 ~ 32767 对应 -54.613 ~ 54.6117 度 */
-    int16_t v_y;              /* 云台坐标系下底盘的前进线速度 -660 ~ 660 无纲量 */
-    int16_t v_x;              /* 云台坐标系下底盘的横移线速度 -660 ~ 660 无纲量 */
-} CAN_REMOTE_CONTROL_COMMAND;
-typedef struct {
-    int16_t ω_theta_chassis;  /* 底盘小陀螺转速 -660 ~ 660 无纲量 */
-    int16_t d_theta_turret;   /* 云台相对偏转角度 -32768 ~ 32767 对应 -54.613 ~ 54.6117 度 */
-    int16_t v_y;              /* 云台坐标系下底盘的受限前进线速度 单位：mm/s */
-    int16_t v_x;              /* 云台坐标系下底盘的受限横移线速度 单位：mm/s */
-} CAN_CHASSIS_MOTION_PROTOCOL;
-typedef struct {
-    float angle_z;            /* 陀螺仪 Z轴角度 */
-    int16_t undefinition_1;   /* 未定义 */
-    int16_t undefinition_2;   /* 未定义 */
-} CAN_GYROSCOPE_PROTOCOL;
-typedef struct {
-    int16_t vx_current;                     /* 底盘实际 vx 速度 单位： mm/s */
-    int16_t vy_current;                     /* 底盘实际 vy 速度 单位： mm/s */
-    float gimbal_respect_chassis_angle;     /* 云台相对于底盘的多圈角度  单位：度 */
-} CAN_CHASSIS_CONDITION_PROTOCOL;
-extern CAN_REMOTE_CONTROL_COMMAND can_remote_control_command;
-extern CAN_CHASSIS_MOTION_PROTOCOL can_chassis_motion_command;
-extern CAN_GYROSCOPE_PROTOCOL can_gyroscope_data;
-extern CAN_CHASSIS_CONDITION_PROTOCOL can_chassis_condition;
-// #define USE_RAW_PROTOCOL
+#include "../../../NaviCan.h"
+typedef enum {
+    CHASSIS_BOOT,          // observe CAN2 before accepting either source
+    CHASSIS_DIRECT,        // 0x200 alone, no obstacle avoidance
+    CHASSIS_WAIT_CENTER,   // navigation lost, wait for neutral remote
+    CHASSIS_WAIT_NAV,      // navigation present, awaiting a stable command stream
+    CHASSIS_NAVIGATION     // 0x201 only, gated by remote and heartbeat
+} ChassisMode;
+extern volatile ChassisMode chassis_mode;
+extern volatile NaviRemote chassis_remote;
+extern volatile uint32_t yaw_feedback_count, yaw_feedback_ms;
+void Chassis_LinkInit(void);
+void Chassis_Tick(void);
+extern NaviHeading chassis_heading;
+extern NaviState can_chassis_condition;
 
 // 蜂鸣器
 #include "../../User_Drives/user_buzzer.h"
@@ -112,14 +95,9 @@ extern SwerveChassisState user_swerve_chassis;
 // 云台相对于底盘的多圈角度 单位：度
 extern float gimbal_respect_chassis_angle;
 
-// 云台相对转动 单位：度
-extern float gimbal_turn_angle;
-
 // 陀螺仪
 #include "../../User_Drives/user_HWT906.h"
 extern HWT906_DRIVES user_gyroscope_1;
 
-//
-extern float delta_angle;
 
 #endif // USER_BSP_H
