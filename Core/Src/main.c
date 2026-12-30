@@ -155,9 +155,9 @@ int main(void)
   DJI_Motor_Init(&RL_M3508, &user_can_1, 1, 0, M3508_gear, Rotor_speed, (CONTROLLER_INTERFACE*)&RL_M3508_PID);
 
   DJI_Motor_Set_Power_Limit(&FR_M3508, 40);
-  DJI_Motor_Set_Power_Limit(&FR_M3508, 40);
-  DJI_Motor_Set_Power_Limit(&FR_M3508, 40);
-  DJI_Motor_Set_Power_Limit(&FR_M3508, 40);
+  DJI_Motor_Set_Power_Limit(&FL_M3508, 40);
+  DJI_Motor_Set_Power_Limit(&RR_M3508, 40);
+  DJI_Motor_Set_Power_Limit(&RL_M3508, 40);
 
   LADRC_Init(&YAW_GM6020_LADRC, 21.0f, 400.0f, 62.0f, 0.1f, 15000.0f, 0.001f);
   DJI_Motor_Init(&YAW_GM6020, &user_can_1, 5, -10.0f, GM6020, Rotor_angle, (CONTROLLER_INTERFACE*)&YAW_GM6020_LADRC);
