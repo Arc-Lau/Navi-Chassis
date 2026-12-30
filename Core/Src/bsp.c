@@ -209,12 +209,11 @@ void Chassis_Tick(void) {
     }
     previous_valid = fresh;
     const float omega = fresh ? user_swerve_chassis.omega_current : 0.0f;
-    const uint8_t is_direct = chassis_mode == CHASSIS_DIRECT;
-    // The original 0x200 and 0x201 handlers use different yaw units and
-    // opposite wheel-omega compensation. Integrate each received delta once.
-    const float step = is_direct ? cmd.yaw * 0.00035f : cmd.yaw / 600.0f;
+    // Match the old Yaw response on both links: apply one step now and
+    // the remaining half after setting the motor target (1.5 / 600 deg per count).
+    const float step = cmd.yaw / 600.0f;
     if (enabled) {
-        gimbal_respect_chassis_angle += (is_direct ? omega : -omega) * 0.1925f - step;
+        gimbal_respect_chassis_angle -= step + omega * 0.1925f;
     }
     if (fresh) {
         can_chassis_condition.vx_current = (int16_t)(user_swerve_chassis.vx_current * 1000.0f);
@@ -237,15 +236,15 @@ void Chassis_Tick(void) {
     CartesianCoord_Point input = {cmd.vx / 1000.0f, cmd.vy / 1000.0f, 0}, move;
     RotateZ_Cartesian(&input, -gimbal_respect_chassis_angle, &move);
     const float spin_limit = 0.8f * TWO_PI;
-    float spin = is_direct ? cmd.spin * 0.015f : cmd.spin * spin_limit / 660.0f;
+    float spin = -cmd.spin * spin_limit / 660.0f;
     if (spin > spin_limit) spin = spin_limit;
     if (spin < -spin_limit) spin = -spin_limit;
     SwerveChassis_Kinematics(&user_swerve_chassis, move.x, move.y, spin);
     SwerveChassis_Set_Motor_Target(&user_swerve_chassis);
-    DJI_Motor_Set_State(&YAW_GM6020, gimbal_respect_chassis_angle + omega * (is_direct ? 10.0f : -13.0f));
+    DJI_Motor_Set_State(&YAW_GM6020, gimbal_respect_chassis_angle - omega * 13.0f);
     DJI_Motor_Old_Execute(&user_can_1);
     DJI_Motor_Execute(&user_can_1);
-    if (!is_direct) gimbal_respect_chassis_angle -= step * 0.5f;
+    gimbal_respect_chassis_angle -= step * 0.5f;
 }
 
 // 蜂鸣器
