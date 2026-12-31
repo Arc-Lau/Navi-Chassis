@@ -213,7 +213,7 @@ void Chassis_Tick(void) {
     // the remaining half after setting the motor target (1.5 / 600 deg per count).
     const float step = cmd.yaw / 600.0f;
     if (enabled) {
-        gimbal_respect_chassis_angle -= step + omega * 0.1925f;
+        gimbal_respect_chassis_angle += omega * 0.114592f - step;
     }
     if (fresh) {
         can_chassis_condition.vx_current = (int16_t)(user_swerve_chassis.vx_current * 1000.0f);
@@ -241,7 +241,7 @@ void Chassis_Tick(void) {
     if (spin < -spin_limit) spin = -spin_limit;
     SwerveChassis_Kinematics(&user_swerve_chassis, move.x, move.y, spin);
     SwerveChassis_Set_Motor_Target(&user_swerve_chassis);
-    DJI_Motor_Set_State(&YAW_GM6020, gimbal_respect_chassis_angle - omega * 13.0f);
+    DJI_Motor_Set_State(&YAW_GM6020, gimbal_respect_chassis_angle + omega * 13.0f);
     DJI_Motor_Old_Execute(&user_can_1);
     DJI_Motor_Execute(&user_can_1);
     gimbal_respect_chassis_angle -= step * 0.5f;
