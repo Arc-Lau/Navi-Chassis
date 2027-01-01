@@ -197,12 +197,13 @@ void Chassis_LinkInit(void) {
 
 static void SendOdometryFeedback(const ChassisOdometry *odom, uint8_t yaw_fresh) {
     static uint32_t last_ms;
-    if (odom->sample_ms - last_ms < NAVI_POSITION_PERIOD_MS) return;
-    last_ms = odom->sample_ms;
+    // Every 0x202 epoch needs an independent Yaw sample for IMU comparison.
     if (yaw_fresh) {
         const NaviGimbalYaw yaw = {can_chassis_condition.yaw_deg, odom->sample_ms};
         CAN_Send(&user_can_2, CAN_GIMBAL_YAW_ID, (const uint8_t *)&yaw, sizeof yaw);
     }
+    if (odom->sample_ms - last_ms < NAVI_POSITION_PERIOD_MS) return;
+    last_ms = odom->sample_ms;
     // Reject out-of-range positions before conversion instead of wrapping to the other side.
     const float x = odom->x_m * 1000.0f, y = odom->y_m * 1000.0f;
     if (!(x >= -8388608.0f && x <= 8388607.0f && y >= -8388608.0f && y <= 8388607.0f)) return;
