@@ -159,8 +159,8 @@ int main(void)
   DJI_Motor_Set_Power_Limit(&RR_M3508, 40);
   DJI_Motor_Set_Power_Limit(&RL_M3508, 40);
 
-  LADRC_Init(&YAW_GM6020_LADRC, 21.0f, 400.0f, 62.0f, 0.1f, 15000.0f, 0.001f);
-  DJI_Motor_Init(&YAW_GM6020, &user_can_1, 5, -10.0f, GM6020, Rotor_angle, (CONTROLLER_INTERFACE*)&YAW_GM6020_LADRC);
+  LADRC_Init(&YAW_GM6020_LADRC, 20.0f, 370.0f, 58.0f,0.23f, 12000.0f, 0.001f);
+  DJI_Motor_Init(&YAW_GM6020, &user_can_1, 5, -7.5f, GM6020, Rotor_angle, (CONTROLLER_INTERFACE*)&YAW_GM6020_LADRC);
 
   SwerveChassis_Init(&user_swerve_chassis, CHASSIS_WHEELBASE_RADIUS_M,
    CHASSIS_WHEEL_RADIUS_M, CHASSIS_DRIVE_RATIO,

@@ -1,6 +1,7 @@
 /* 包含头文件 ----------------------------------------------------------------*/
 #include "../../User_Application/swerve_chassis.h"
 #include "../../User_Algorithm/user_coord.h"
+#include "bsp_config.h"
 
 /* 私有宏定义 ----------------------------------------------------------------*/
 #define RPM_TO_RAD(RPM)    ((RPM) * TWO_PI / 60.0f)
@@ -305,5 +306,7 @@ void SwerveChassis_InverseKinematics(SwerveChassisState* chassis) {
     const float omega_rl = (v_rot_rl.x * (-pos_rl.y) + v_rot_rl.y * pos_rl.x) / (r * r);
     const float omega_rr = (v_rot_rr.x * (-pos_rr.y) + v_rot_rr.y * pos_rr.x) / (r * r);
 
-    chassis->omega_current = (omega_fl + omega_fr + omega_rl + omega_rr) / 4.0f;
+    const float omega_raw = (omega_fl + omega_fr + omega_rl + omega_rr) / 4.0f;
+    const float scale = omega_raw < 0.0f ? CHASSIS_OMEGA_SCALE_NEG : CHASSIS_OMEGA_SCALE_POS;
+    chassis->omega_current = omega_raw * scale;
 }

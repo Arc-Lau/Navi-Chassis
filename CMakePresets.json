@@ -1,0 +1,18 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "kust-target",
+      "displayName": "Navi-Chassis + KUST angle telemetry",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/kust-target",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS": "-DNAVI_KUST_TARGET=1"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "kust-target", "configurePreset": "kust-target" }
+  ]
+}

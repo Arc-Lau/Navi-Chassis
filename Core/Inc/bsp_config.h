@@ -5,10 +5,13 @@
 
 
 /* 正方形舵轮底盘。半径为相邻舵轴间距除以 sqrt(2)，单位为米。 */
-#define CHASSIS_STEER_SPACING_M     0.312f
+#define CHASSIS_STEER_SPACING_M     0.305f
 #define CHASSIS_WHEELBASE_RADIUS_M  (CHASSIS_STEER_SPACING_M * 0.7071067812f)
-#define CHASSIS_WHEEL_RADIUS_M      (0.114f / 2.0f)
+#define CHASSIS_WHEEL_RADIUS_M      (0.116f / 2.0f)
 #define CHASSIS_DRIVE_RATIO         (3591.0f / 187.0f)  /* M3508 P19 原装减速箱直驱 */
+/* 按四轮反解角速度的符号校正。方向对应本车俯视实测结果。 */
+#define CHASSIS_OMEGA_SCALE_POS     1.0232f  /* 正值，顺时针 */
+#define CHASSIS_OMEGA_SCALE_NEG     1.0103f  /* 负值，逆时针 */
 
 /* 接口定义 ------------------------------------------------------------------*/
 #define MAX_SYSTICK_TASK      (32)        /* 滴答定时器最大任务数量 */

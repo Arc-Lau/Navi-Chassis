@@ -1,5 +1,9 @@
 /* 包含头文件 ----------------------------------------------------------------*/
 #include "bsp.h"
+#if NAVI_KUST_TARGET
+#include "../../User_Application/kust_target.h"
+#endif
+#include <math.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,6 +36,7 @@ LED_DRIVES user_green_led = {0};
 // can 总线
 CAN_DRIVES user_can_1 = {0};
 CAN_DRIVES user_can_2 = {0};
+ChassisOdometry chassis_odometry;
 NaviHeading chassis_heading;
 NaviState can_chassis_condition;
 #define LINK_BOOT_MS       500U
@@ -63,6 +68,9 @@ static void WheelFeedback(void *context) {
     if (rx->StdId == GM6020_FEEDBACK_BASE_ID + 5U) {
         yaw_feedback_ms = HAL_GetTick();
         ++yaw_feedback_count;
+#if NAVI_KUST_TARGET
+        KustTarget_OnYaw((uint16_t)(rx->Data[0] << 8 | rx->Data[1]), yaw_feedback_ms);
+#endif
         return; // Yaw is independent of the eight odometry motors.
     }
     if (rx->StdId < 0x201 || rx->StdId > 0x208) return;
@@ -181,7 +189,26 @@ void Chassis_LinkInit(void) {
     boot_ms = HAL_GetTick();
     CAN_RegisterCallback(&user_can_1, WheelFeedback);
     CAN_RegisterCallback(&user_can_2, MotionRx);
+#if NAVI_KUST_TARGET
+    if (loop_event_num < MAX_LOOP_EVENT) loop_event[loop_event_num++] = KustTarget_Loop;
+#endif
     link_ready = 1;
+}
+
+static void SendOdometryFeedback(const ChassisOdometry *odom, uint8_t yaw_fresh) {
+    static uint32_t last_ms;
+    if (odom->sample_ms - last_ms < NAVI_POSITION_PERIOD_MS) return;
+    last_ms = odom->sample_ms;
+    if (yaw_fresh) {
+        const NaviGimbalYaw yaw = {can_chassis_condition.yaw_deg, odom->sample_ms};
+        CAN_Send(&user_can_2, CAN_GIMBAL_YAW_ID, (const uint8_t *)&yaw, sizeof yaw);
+    }
+    // Reject out-of-range positions before conversion instead of wrapping to the other side.
+    const float x = odom->x_m * 1000.0f, y = odom->y_m * 1000.0f;
+    if (!(x >= -8388608.0f && x <= 8388607.0f && y >= -8388608.0f && y <= 8388607.0f)) return;
+    uint8_t data[8];
+    if (Navi_PackPosition(data, (int32_t)roundf(x), (int32_t)roundf(y), odom->sample_ms))
+        CAN_Send(&user_can_2, CAN_CHASSIS_POSITION_ID, data, sizeof data);
 }
 
 void Chassis_Tick(void) {
@@ -193,21 +220,30 @@ void Chassis_Tick(void) {
     uint8_t fresh = motors_seen == 0xff;
     for (unsigned i = 0; i < 8; ++i)
         if (now - motor_ms[i] >= 20U) fresh = 0;
+    // Snapshot feedback with its age under the same interrupt mask as the wheels.
+    const uint8_t yaw_fresh = yaw_feedback_count != 0U && now - yaw_feedback_ms < 20U;
+    const int32_t yaw_counts = YAW_GM6020.total_angle;
+#if NAVI_KUST_TARGET
+    static uint8_t aligned;
+    if (!aligned && yaw_fresh) {
+        gimbal_respect_chassis_angle = yaw_counts * (360.0f / 8191.0f);
+        aligned = 1;
+    }
+    const uint8_t enabled = SelectMotion(now, fresh && yaw_fresh, &cmd);
+    cmd.yaw = 0;  // Keep the initial heading with the existing rotation compensation.
+#else
     const uint8_t enabled = SelectMotion(now, fresh, &cmd);
+#endif
     __set_PRIMASK(mask);
 
-    static uint8_t previous_valid;
+    if (fresh) SwerveChassis_InverseKinematics(&user_swerve_chassis);
+    Odometry_Update(&chassis_odometry, now, fresh, user_swerve_chassis.vx_current,
+                    user_swerve_chassis.vy_current, user_swerve_chassis.omega_current);
     if (fresh) {
-        SwerveChassis_InverseKinematics(&user_swerve_chassis);
-        const uint32_t dt = now - chassis_heading.sample_ms;
-        if (previous_valid && dt <= 10U) {
-            chassis_heading.heading_deg = Math_WrapAngleDeg(chassis_heading.heading_deg +
-                user_swerve_chassis.omega_current * (0.001f * RAD_TO_DEG_FACTOR) * dt);
-        }
-        chassis_heading.sample_ms = now;
+        chassis_heading.heading_deg = chassis_odometry.heading_deg;
+        chassis_heading.sample_ms = chassis_odometry.sample_ms;
         CAN_Send(&user_can_2, CAN_GYROSCOPE_ID, (uint8_t *)&chassis_heading, 8);
     }
-    previous_valid = fresh;
     const float omega = fresh ? user_swerve_chassis.omega_current : 0.0f;
     // Match the old Yaw response on both links: apply one step now and
     // the remaining half after setting the motor target (1.5 / 600 deg per count).
@@ -218,8 +254,15 @@ void Chassis_Tick(void) {
     if (fresh) {
         can_chassis_condition.vx_current = (int16_t)(user_swerve_chassis.vx_current * 1000.0f);
         can_chassis_condition.vy_current = (int16_t)(user_swerve_chassis.vy_current * 1000.0f);
-        can_chassis_condition.gimbal_respect_chassis_angle = gimbal_respect_chassis_angle;
+        if (yaw_fresh) {
+            // The driver already applies the mechanical zero offset. Each wrap is 8192 counts.
+            can_chassis_condition.yaw_deg = yaw_counts * (360.0f / 8192.0f);
+        } else {
+            const uint32_t unavailable = NAVI_YAW_UNAVAILABLE;
+            memcpy(&can_chassis_condition.yaw_deg, &unavailable, sizeof unavailable);
+        }
         CAN_Send(&user_can_2, CAN_CHASSIS_CONDITION_ID, (uint8_t *)&can_chassis_condition, 8);
+        SendOdometryFeedback(&chassis_odometry, yaw_fresh);
     }
     static uint8_t active;
     if (!enabled) {
@@ -235,7 +278,7 @@ void Chassis_Tick(void) {
     active = 1;
     CartesianCoord_Point input = {cmd.vx / 1000.0f, cmd.vy / 1000.0f, 0}, move;
     RotateZ_Cartesian(&input, -gimbal_respect_chassis_angle, &move);
-    const float spin_limit = 0.8f * TWO_PI;
+    const float spin_limit = 1.2f * TWO_PI;
     float spin = -cmd.spin * spin_limit / 660.0f;
     if (spin > spin_limit) spin = spin_limit;
     if (spin < -spin_limit) spin = -spin_limit;

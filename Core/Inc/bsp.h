@@ -90,6 +90,8 @@ extern DJI_MOTOR_OLD_DRIVES RL_GM6020;
 
 // 舵轮底盘
 #include "../../User_Application/swerve_chassis.h"
+#include "../../User_Application/odometry.h"
+extern ChassisOdometry chassis_odometry;
 extern SwerveChassisState user_swerve_chassis;
 
 // 云台相对于底盘的多圈角度 单位：度
